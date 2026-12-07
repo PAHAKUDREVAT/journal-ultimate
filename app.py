@@ -10,29 +10,26 @@ from io import BytesIO
 from flask import Flask, request, redirect, url_for, render_template_string, send_file, make_response, jsonify, send_from_directory
 from openpyxl import Workbook
 import json
+
 if getattr(sys, 'frozen', False):
     BASE_DIR = os.path.dirname(sys.executable)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 DB_PATH = os.path.join(BASE_DIR, 'journal.db')
 app = Flask(__name__)
-# Скрываем консольное окно
+
+# Скрываем консольное окно при запуске через .exe
 if sys.platform == 'win32':
     whnd = ctypes.windll.kernel32.GetConsoleWindow()
     if whnd != 0:
         ctypes.windll.user32.ShowWindow(whnd, 0)
-# Ваш список исполнителей
+
 EXECUTORS_LIST = [
-    "Котельников. С. А.",
-    "Ишеев Б. М.",
-    "Батомункуев Ц. Э.",
-    "Абилов М. М.",
-    "Буринов И. Ю.",
-    "Галяутдинов Э. И.",
-    "Дианов М. А.",
-    "Кудреватов П. В.",
-    "Драгун И. И."
+    "Котельников. С. А.", "Ишеев Б. М.", "Батомункуев Ц. Э.", "Абилов М. М.",
+    "Буринов И. Ю.", "Галяутдинов Э. И.", "Дианов М. А.", "Кудреватов П. В.", "Драгун И. И."
 ]
+
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
@@ -48,33 +45,40 @@ def init_db():
         FOR EACH ROW BEGIN SELECT RAISE(ABORT, 'delete forbidden'); END''')
     conn.commit()
     conn.close()
+
 def get_local_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try: s.connect(("8.8.8.8", 80)); return s.getsockname()[0]
-    except: return "127.0.0.1"
-    finally: s.close()
-# --- ФУНКЦИЯ УМНОЙ СОРТИРОВКИ ---
+    try: 
+        s.connect(("8.8.8.8", 80))
+        return s.getsockname()[0]
+    except: 
+        return "127.0.0.1"
+    finally: 
+        s.close()
+
 def get_sorted_requests():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     rows = conn.execute("SELECT * FROM requests").fetchall()
     conn.close()
     today_str = datetime.now().strftime("%d.%m.%Y")
+    
     def sort_key(row):
-        # Проверяем, подана ли заявка сегодня
         is_today = row['created_at'].startswith(today_str)
-        # Проверяем, активна ли заявка (не выполнена и не отклонена)
-        is_active = row['status'] not in ['Выполнена', 'Отклонена']
-        # Распределяем по группам (чем меньше цифра, тем выше в списке)
+        # ИЗМЕНЕНИЕ: Добавлен статус "Не выполнена" в группу финальных статусов
+        is_final = row['status'] in ['Выполнена', 'Отклонена', 'Не выполнена']
+        
         if is_today:
-            group = 1  # Сегодняшние заявки (любые)
-        elif is_active:
-            group = 2  # Старые, но еще не выполненные (не забываем про них)
+            group = 1  # Сегодняшние заявки
+        elif is_final:
+            group = 3  # Архив (выполненные, отклоненные, не выполненные)
         else:
-            group = 3  # Старый архив (выполненные/отклоненные)
-        # Внутри каждой группы сортируем по ID (сначала новые)
+            group = 2  # Активные старые (Новая, Принята, В работе)
+            
         return (group, -row['id'])
+        
     return sorted(rows, key=sort_key)
+
 HTML_PAGE = """
 <!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Журнал заявок</title>
@@ -119,7 +123,6 @@ textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
     background-repeat: no-repeat; background-position: right center; background-size: 6px;
 }
 .col-filter:hover, .col-filter:focus { border-color: #ccc; background-color: #fff; color: #000; }
-/* Цвета статусов */
 .high { background-color:#ffe6e6; }
 .high td { color: #b03030; }
 .done { background-color:#e6ffe6; }
@@ -235,6 +238,7 @@ textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
             <option value="В работе" {% if req['status'] == 'В работе' %}selected{% endif %}>В работе</option>
             <option value="Выполнена" {% if req['status'] == 'Выполнена' %}selected{% endif %}>Выполнена</option>
             <option value="Отклонена" {% if req['status'] == 'Отклонена' %}selected{% endif %}>Отклонена</option>
+            <option value="Не выполнена" {% if req['status'] == 'Не выполнена' %}selected{% endif %}>Не выполнена</option>
         </select>
     </td>
     <td>
@@ -370,6 +374,7 @@ textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
                             <option value="В работе" ${req.status === 'В работе' ? 'selected' : ''}>В работе</option>
                             <option value="Выполнена" ${req.status === 'Выполнена' ? 'selected' : ''}>Выполнена</option>
                             <option value="Отклонена" ${req.status === 'Отклонена' ? 'selected' : ''}>Отклонена</option>
+                            <option value="Не выполнена" ${req.status === 'Не выполнена' ? 'selected' : ''}>Не выполнена</option>
                         </select>
                     </td>
                     <td><textarea rows="1" class="comment-input" onblur="updateInline(${req.id}, 'comment', this.value)" oninput="this.style.height = '';this.style.height = this.scrollHeight + 'px'">${req.comment || ''}</textarea></td>
@@ -391,6 +396,7 @@ textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
 </script>
 </body></html>
 """
+
 @app.route('/logo.png')
 def logo():
     logo_path = os.path.join(BASE_DIR, 'logo.png')
@@ -398,6 +404,7 @@ def logo():
         return send_from_directory(BASE_DIR, 'logo.png')
     else:
         return "", 404
+
 @app.route('/')
 def index():
     rows = get_sorted_requests()
@@ -412,11 +419,12 @@ def index():
                                   saved_phone=saved_phone,
                                   executors=EXECUTORS_LIST,
                                   executors_json=json.dumps(EXECUTORS_LIST))
+
 @app.route('/api/requests')
 def api_requests():
-    # Возвращаем данные уже отсортированными
     rows = get_sorted_requests()
     return jsonify([dict(ix) for ix in rows])
+
 @app.route('/create', methods=['POST'])
 def create():
     now = datetime.now().strftime("%d.%m.%Y %H:%M:%S")
@@ -433,6 +441,7 @@ def create():
     resp.set_cookie('saved_author', request.form['author'], max_age=365*24*60*60)
     resp.set_cookie('saved_phone', request.form.get('phone',''), max_age=365*24*60*60)
     return resp
+
 @app.route('/update_inline/<int:id>', methods=['POST'])
 def update_inline(id):
     data = request.get_json()
@@ -449,6 +458,7 @@ def update_inline(id):
         return jsonify({"ok": True})
     
     return jsonify({"ok": False, "error": "Invalid field"}), 400
+
 @app.route('/export')
 def export():
     conn = sqlite3.connect(DB_PATH)
@@ -460,8 +470,10 @@ def export():
     for r in rows: ws.append(list(r))
     buf = BytesIO(); wb.save(buf); buf.seek(0)
     return send_file(buf, as_attachment=True, download_name="Журнал.xlsx")
+
 def open_browser():
     import time; time.sleep(1.5); webbrowser.open("http://127.0.0.1:5001")
+
 if __name__ == '__main__':
     init_db()
     ip = get_local_ip()
