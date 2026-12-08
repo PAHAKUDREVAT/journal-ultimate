@@ -65,190 +65,223 @@ def get_sorted_requests():
     
     def sort_key(row):
         is_today = row['created_at'].startswith(today_str)
-        # ИЗМЕНЕНИЕ: Добавлен статус "Не выполнена" в группу финальных статусов
+        # ИЗМЕНЕНИЕ: "Не выполнена" теперь уходит в архив (группа 3)
         is_final = row['status'] in ['Выполнена', 'Отклонена', 'Не выполнена']
         
         if is_today:
-            group = 1  # Сегодняшние заявки
+            group = 1
         elif is_final:
-            group = 3  # Архив (выполненные, отклоненные, не выполненные)
+            group = 3
         else:
-            group = 2  # Активные старые (Новая, Принята, В работе)
+            group = 2
             
         return (group, -row['id'])
         
     return sorted(rows, key=sort_key)
 
 HTML_PAGE = """
-<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Журнал заявок</title>
 <style>
-body{font-family:Arial,sans-serif;background:#f4f6f8;margin:0;color:#222;padding:20px}
-.card{background:#fff;padding:20px;border-radius:8px;box-shadow:0 2px 5px rgba(0,0,0,0.1);max-width:100%;margin:0 auto}
-table{width:100%;border-collapse:collapse;margin-top:15px;font-size:11px;}
-th,td{padding:6px;border-bottom:1px solid #eee;text-align:left;word-wrap:break-word; vertical-align:top;}
-th{background:#f8f9fa; font-weight:bold;}
-.header-container { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
-.header-logo { height: 50px; max-width: 150px; object-fit: contain; }
-.header-title { margin: 0; font-size: 24px; }
-input,select,textarea{width:100%;padding:6px;margin:3px 0;box-sizing:border-box;font-family:inherit;font-size:12px; border: 1px solid #ddd; border-radius:4px;}
-input:focus, select:focus { border-color: #1e3a5f; outline: none; }
-.btn{background:#1e3a5f;color:#fff;padding:12px;border:none;border-radius:4px;cursor:pointer;width:100%;margin-top:15px;font-weight:bold; font-size:14px;}
-.btn:hover { background: #16304e; }
-.col-form{display:flex;gap:15px;margin-bottom:10px;}
-.col{flex:1;} label{font-size:11px;color:#555;font-weight:bold; display:block; margin-top:5px;} a{color:#1e3a5f;}
-td select, td input[type="date"], td textarea.comment-input {
-    width: 100%; padding: 4px; font-size: 11px; margin: 0; border: 1px solid transparent;
-    background: transparent; color: inherit; box-sizing: border-box; font-family: inherit;
-    border-radius: 3px; transition: all 0.2s; appearance: none; -webkit-appearance: none; -moz-appearance: none;
-}
-td select {
-    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23999%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-    background-repeat: no-repeat; background-position: right 4px center; background-size: 8px;
-    padding-right: 15px; background-color: transparent; opacity: 0.7;
-}
-td select:hover, td input[type="date"]:hover, td textarea.comment-input:hover {
-    border-color: #ccc; background-color: #fff; opacity: 1;
-}
-td select:focus, td input[type="date"]:focus, td textarea.comment-input:focus {
-    border-color: #1e3a5f; background-color: #fff; outline: none; opacity: 1; box-shadow: 0 0 3px rgba(30,58,95,0.2);
-}
-textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
-.filter-row th { padding: 4px 2px; background: #fafafa; border-bottom: 2px solid #e9ecef;}
-.col-filter { 
-    width: 100%; padding: 2px 4px; font-size: 10px; border: 1px solid transparent; 
-    background: transparent; border-radius: 3px; color: #555;
-    appearance: none; -webkit-appearance: none;
-    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-    background-repeat: no-repeat; background-position: right center; background-size: 6px;
-}
-.col-filter:hover, .col-filter:focus { border-color: #ccc; background-color: #fff; color: #000; }
-.high { background-color:#ffe6e6; }
-.high td { color: #b03030; }
-.done { background-color:#e6ffe6; }
-.done td, .done input, .done select, .done textarea { color: #000 !important; }
-.rejected { background-color: #f2f2f2; opacity: 0.75; }
-.rejected td, .rejected input, .rejected select, .rejected textarea { 
-    text-decoration: line-through !important; color: #777 !important; 
-}
-.sync-badge { font-size: 11px; color: #2a6e2a; display: flex; align-items: center; gap: 5px; margin-bottom:10px;}
-.dot { height: 8px; width: 8px; background-color: #2a6e2a; border-radius: 50%; display: inline-block; animation: blink 2s infinite; }
-@keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
-</style></head><body><div class="card">
-<div class="header-container">
-    <img src="/logo.png" class="header-logo" alt="Логотип" onerror="this.style.display='none'">
-    <h2 class="header-title">Журнал заявок маркшейдерской службы</h2>
-</div>
-<form method="POST" action="/create">
-<div class="col-form">
-    <div class="col">
-        <label>Участок:</label><input name="area" value="">
-        <label>№ проекта:</label><input name="project_no" value="">
-        <label>Горизонт:</label><input name="horizon" value="">
-        <label>Вид работ:</label><textarea name="work_type" rows="2"></textarea>
+    /* Базовые стили */
+    body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; color: #222; padding: 20px; }
+    .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); max-width: 100%; margin: 0 auto; }
+    
+    /* Таблица */
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 11px; border: none !important; }
+    th, td { padding: 6px; border-bottom: 1px solid #eee; text-align: left; word-wrap: break-word; vertical-align: top; border: none !important; }
+    th { background: #f8f9fa; font-weight: bold; border: none !important; }
+    
+    /* Заголовок */
+    .header-container { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+    .header-logo { height: 50px; max-width: 150px; object-fit: contain; }
+    .header-title { margin: 0; font-size: 24px; }
+    
+    /* Форма ввода */
+    input, select, textarea { width: 100%; padding: 6px; margin: 3px 0; box-sizing: border-box; font-family: inherit; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; }
+    input:focus, select:focus { border-color: #1e3a5f; outline: none; }
+    .btn { background: #1e3a5f; color: #fff; padding: 12px; border: none; border-radius: 4px; cursor: pointer; width: 100%; margin-top: 15px; font-weight: bold; font-size: 14px; }
+    .btn:hover { background: #16304e; }
+    .col-form { display: flex; gap: 15px; margin-bottom: 10px; }
+    .col { flex: 1; } 
+    label { font-size: 11px; color: #555; font-weight: bold; display: block; margin-top: 5px; } 
+    a { color: #1e3a5f; }
+    
+    /* Стили для полей ВНУТРИ таблицы (убираем границы) */
+    td select, td input[type="date"], td textarea.comment-input {
+        width: 100%; padding: 4px; font-size: 11px; margin: 0; 
+        border: 1px solid transparent !important; /* Принудительно убираем рамку */
+        background: transparent; color: inherit; box-sizing: border-box; font-family: inherit;
+        border-radius: 3px; transition: all 0.2s; appearance: none; -webkit-appearance: none; -moz-appearance: none;
+        outline: none !important; /* Убираем синюю рамку при фокусе */
+    }
+    
+    /* Стрелочка для селекта в таблице */
+    td select {
+        background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23999%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+        background-repeat: no-repeat; background-position: right 4px center; background-size: 8px;
+        padding-right: 15px; background-color: transparent; opacity: 0.7;
+    }
+    
+    /* При наведении показываем, что поле активно */
+    td select:hover, td input[type="date"]:hover, td textarea.comment-input:hover {
+        border-color: #ccc !important; background-color: #fff; opacity: 1;
+    }
+    td select:focus, td input[type="date"]:focus, td textarea.comment-input:focus {
+        border-color: #1e3a5f !important; background-color: #fff; opacity: 1; box-shadow: 0 0 3px rgba(30,58,95,0.2);
+    }
+    
+    textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
+    
+    /* Фильтры */
+    .filter-row th { padding: 4px 2px; background: #fafafa; border-bottom: 2px solid #e9ecef; border: none !important; }
+    .col-filter { 
+        width: 100%; padding: 2px 4px; font-size: 10px; border: 1px solid transparent !important; 
+        background: transparent; border-radius: 3px; color: #555;
+        appearance: none; -webkit-appearance: none;
+        background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+        background-repeat: no-repeat; background-position: right center; background-size: 6px;
+    }
+    .col-filter:hover, .col-filter:focus { border-color: #ccc !important; background-color: #fff; color: #000; }
+    
+    /* Цвета статусов */
+    .high { background-color: #ffe6e6; }
+    .high td { color: #b03030; }
+    .done { background-color: #e6ffe6; }
+    .done td, .done input, .done select, .done textarea { color: #000 !important; }
+    .rejected { background-color: #f2f2f2; opacity: 0.75; }
+    .rejected td, .rejected input, .rejected select, .rejected textarea { 
+        text-decoration: line-through !important; color: #777 !important; 
+    }
+    
+    .sync-badge { font-size: 11px; color: #2a6e2a; display: flex; align-items: center; gap: 5px; margin-bottom: 10px; }
+    .dot { height: 8px; width: 8px; background-color: #2a6e2a; border-radius: 50%; display: inline-block; animation: blink 2s infinite; }
+    @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="card">
+    <div class="header-container">
+        <img src="/logo.png" class="header-logo" alt="Логотип" onerror="this.style.display='none'">
+        <h2 class="header-title">Журнал заявок маркшейдерской службы</h2>
     </div>
-    <div class="col">
-        <label>ФИО лица, подавшего заявку:</label><input name="author" required value="{{ saved_author }}">
-        <label>Контактный телефон:</label><input name="phone" value="{{ saved_phone }}">
-        <label>Безопасно / Нет / Не требуется:</label>
-        <select name="safety">
-            <option value="Безопасно">Безопасно</option>
-            <option value="Нет">Нет (опасно)</option>
-            <option value="Не требуется">Не требуется</option>
-        </select>
-        <label>Приоритет:</label>
-        <select name="priority">
-            <option value="Низкий">Низкий</option>
-            <option value="Обычный" selected>Обычный</option>
-            <option value="Высокий">Высокий</option>
-            <option value="Срочный">Срочный</option>
-        </select>
+    
+    <form method="POST" action="/create">
+        <div class="col-form">
+            <div class="col">
+                <label>Участок:</label><input name="area" value="">
+                <label>№ проекта:</label><input name="project_no" value="">
+                <label>Горизонт:</label><input name="horizon" value="">
+                <label>Вид работ:</label><textarea name="work_type" rows="2"></textarea>
+            </div>
+            <div class="col">
+                <label>ФИО лица, подавшего заявку:</label><input name="author" required value="{{ saved_author }}">
+                <label>Контактный телефон:</label><input name="phone" value="{{ saved_phone }}">
+                <label>Безопасно / Нет / Не требуется:</label>
+                <select name="safety">
+                    <option value="Безопасно">Безопасно</option>
+                    <option value="Нет">Нет (опасно)</option>
+                    <option value="Не требуется">Не требуется</option>
+                </select>
+                <label>Приоритет:</label>
+                <select name="priority">
+                    <option value="Низкий">Низкий</option>
+                    <option value="Обычный" selected>Обычный</option>
+                    <option value="Высокий">Высокий</option>
+                    <option value="Срочный">Срочный</option>
+                </select>
+            </div>
+            <div class="col">
+                <label>Примечание (при подаче):</label><textarea name="comment" rows="4"></textarea>
+                <label>Дата и время подачи (не меняется):</label><input value="{{ now }}" readonly style="background:#eee;">
+            </div>
+        </div>
+        <button type="submit" class="btn">ПОДАТЬ ЗАЯВКУ</button>
+    </form>
+    
+    <hr style="margin: 20px 0; border: 0; border-top: 1px solid #ddd;">
+    
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="sync-badge"><span class="dot"></span> Данные обновляются автоматически</div>
+        <a href="/export" style="color: #888; font-size: 12px; text-decoration: none; border-bottom: 1px dashed #888;" onmouseover="this.style.color='#333'" onmouseout="this.style.color='#888'">Выгрузка в Excel (Р7)</a>
     </div>
-    <div class="col">
-        <label>Примечание (при подаче):</label><textarea name="comment" rows="4"></textarea>
-        <label>Дата и время подачи (не меняется):</label><input value="{{ now }}" readonly style="background:#eee;">
-    </div>
-</div>
-<button type="submit" class="btn">ПОДАТЬ ЗАЯВКУ</button>
-</form>
-<hr style="margin:20px 0; border:0; border-top:1px solid #ddd;">
-<div style="display:flex; justify-content:space-between; align-items:center;">
-    <div class="sync-badge"><span class="dot"></span> Данные обновляются автоматически</div>
-    <a href="/export" style="color: #888; font-size: 12px; text-decoration: none; border-bottom: 1px dashed #888;" onmouseover="this.style.color='#333'" onmouseout="this.style.color='#888'">Выгрузка в Excel (Р7)</a>
-</div>
-<table id="main-table">
-<thead>
-<tr>
-    <th>№</th><th>Участок</th><th>Дата и время</th><th>№ проекта</th><th>Горизонт</th><th>Вид работ</th><th>ФИО подавшего</th><th>Телефон</th><th>Безопасность</th><th>Приоритет</th>
-    <th style="background:#e8f4e8;">Исполнитель</th>
-    <th style="background:#e8f4e8;">Дата вып.</th>
-    <th style="background:#e8f4e8;">Статус</th>
-    <th style="background:#e8f4e8; min-width: 200px;">Примечание</th>
-</tr>
-<tr class="filter-row">
-    <th></th>
-    <th><select class="col-filter" data-col="1" onchange="applyFilters()"><option value="">Все</option></select></th>
-    <th></th>
-    <th></th>
-    <th><select class="col-filter" data-col="4" onchange="applyFilters()"><option value="">Все</option></select></th>
-    <th></th>
-    <th></th>
-    <th></th>
-    <th><select class="col-filter" data-col="8" onchange="applyFilters()"><option value="">Все</option></select></th>
-    <th><select class="col-filter" data-col="9" onchange="applyFilters()"><option value="">Все</option></select></th>
-    <th><select class="col-filter" data-col="10" onchange="applyFilters()"><option value="">Все</option></select></th>
-    <th></th>
-    <th><select class="col-filter" data-col="12" onchange="applyFilters()"><option value="">Все</option></select></th>
-    <th></th>
-</tr>
-</thead>
-<tbody id="table-body">
-{% for req in requests %}
-{% set row_class = 'done' if req['status'] == 'Выполнена' else ('rejected' if req['status'] == 'Отклонена' else ('high' if req['priority'] in ['Высокий','Срочный'] else '')) %}
-<tr id="row-{{ req['id'] }}" class="request-row {{ row_class }}">
-    <td>{{req['id']}}</td>
-    <td>{{req['area']}}</td>
-    <td>{{req['created_at']}}</td>
-    <td>{{req['project_no']}}</td>
-    <td>{{req['horizon']}}</td>
-    <td>{{req['work_type']}}</td>
-    <td>{{req['created_by']}}</td>
-    <td>{{req['phone']}}</td>
-    <td>{{req['safety']}}</td>
-    <td>{{req['priority']}}</td>
-    <td>
-        <select onchange="updateInline({{req['id']}}, 'executor', this.value)">
-            <option value="">-- Выбрать --</option>
-            {% for exec_name in executors %}
-                <option value="{{ exec_name }}" {% if req['executor'] == exec_name %}selected{% endif %}>{{ exec_name }}</option>
+    
+    <table id="main-table">
+        <thead>
+            <tr>
+                <th>№</th><th>Участок</th><th>Дата и время</th><th>№ проекта</th><th>Горизонт</th><th>Вид работ</th><th>ФИО подавшего</th><th>Телефон</th><th>Безопасность</th><th>Приоритет</th>
+                <th style="background:#e8f4e8;">Исполнитель</th>
+                <th style="background:#e8f4e8;">Дата вып.</th>
+                <th style="background:#e8f4e8;">Статус</th>
+                <th style="background:#e8f4e8; min-width: 200px;">Примечание</th>
+            </tr>
+            <tr class="filter-row">
+                <th></th>
+                <th><select class="col-filter" data-col="1" onchange="applyFilters()"><option value="">Все</option></select></th>
+                <th></th><th></th>
+                <th><select class="col-filter" data-col="4" onchange="applyFilters()"><option value="">Все</option></select></th>
+                <th></th><th></th><th></th>
+                <th><select class="col-filter" data-col="8" onchange="applyFilters()"><option value="">Все</option></select></th>
+                <th><select class="col-filter" data-col="9" onchange="applyFilters()"><option value="">Все</option></select></th>
+                <th><select class="col-filter" data-col="10" onchange="applyFilters()"><option value="">Все</option></select></th>
+                <th></th>
+                <th><select class="col-filter" data-col="12" onchange="applyFilters()"><option value="">Все</option></select></th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody id="table-body">
+            {% for req in requests %}
+            {% set row_class = 'done' if req['status'] == 'Выполнена' else ('rejected' if req['status'] == 'Отклонена' else ('high' if req['priority'] in ['Высокий','Срочный'] else '')) %}
+            <tr id="row-{{ req['id'] }}" class="request-row {{ row_class }}">
+                <td>{{req['id']}}</td>
+                <td>{{req['area']}}</td>
+                <td>{{req['created_at']}}</td>
+                <td>{{req['project_no']}}</td>
+                <td>{{req['horizon']}}</td>
+                <td>{{req['work_type']}}</td>
+                <td>{{req['created_by']}}</td>
+                <td>{{req['phone']}}</td>
+                <td>{{req['safety']}}</td>
+                <td>{{req['priority']}}</td>
+                <td>
+                    <select onchange="updateInline({{req['id']}}, 'executor', this.value)">
+                        <option value="">-- Выбрать --</option>
+                        {% for exec_name in executors %}
+                            <option value="{{ exec_name }}" {% if req['executor'] == exec_name %}selected{% endif %}>{{ exec_name }}</option>
+                        {% endfor %}
+                        {% if req['executor'] and req['executor'] not in executors %}
+                            <option value="{{ req['executor'] }}" selected>{{ req['executor'] }}</option>
+                        {% endif %}
+                    </select>
+                </td>
+                <td>
+                    <input type="date" class="date-input" value="{{req['completion_date'] or ''}}" 
+                           onchange="updateInline({{req['id']}}, 'completion_date', this.value)">
+                </td>
+                <td>
+                    <!-- ДОБАВЛЕН СТАТУС "НЕ ВЫПОЛНЕНА" -->
+                    <select onchange="handleStatusChange({{req['id']}}, this)">
+                        <option value="Новая" {% if req['status'] == 'Новая' %}selected{% endif %}>Новая</option>
+                        <option value="Принята" {% if req['status'] == 'Принята' %}selected{% endif %}>Принята</option>
+                        <option value="В работе" {% if req['status'] == 'В работе' %}selected{% endif %}>В работе</option>
+                        <option value="Выполнена" {% if req['status'] == 'Выполнена' %}selected{% endif %}>Выполнена</option>
+                        <option value="Отклонена" {% if req['status'] == 'Отклонена' %}selected{% endif %}>Отклонена</option>
+                        <option value="Не выполнена" {% if req['status'] == 'Не выполнена' %}selected{% endif %}>Не выполнена</option>
+                    </select>
+                </td>
+                <td>
+                    <textarea rows="1" class="comment-input" onblur="updateInline({{req['id']}}, 'comment', this.value)" oninput="this.style.height = '';this.style.height = this.scrollHeight + 'px'">{{req['comment'] or ''}}</textarea>
+                </td>
+            </tr>
             {% endfor %}
-            {% if req['executor'] and req['executor'] not in executors %}
-                <option value="{{ req['executor'] }}" selected>{{ req['executor'] }}</option>
-            {% endif %}
-        </select>
-    </td>
-    <td>
-        <input type="date" class="date-input" value="{{req['completion_date'] or ''}}" 
-               onchange="updateInline({{req['id']}}, 'completion_date', this.value)">
-    </td>
-    <td>
-        <select onchange="handleStatusChange({{req['id']}}, this)">
-            <option value="Новая" {% if req['status'] == 'Новая' %}selected{% endif %}>Новая</option>
-            <option value="Принята" {% if req['status'] == 'Принята' %}selected{% endif %}>Принята</option>
-            <option value="В работе" {% if req['status'] == 'В работе' %}selected{% endif %}>В работе</option>
-            <option value="Выполнена" {% if req['status'] == 'Выполнена' %}selected{% endif %}>Выполнена</option>
-            <option value="Отклонена" {% if req['status'] == 'Отклонена' %}selected{% endif %}>Отклонена</option>
-            <option value="Не выполнена" {% if req['status'] == 'Не выполнена' %}selected{% endif %}>Не выполнена</option>
-        </select>
-    </td>
-    <td>
-        <textarea rows="1" class="comment-input" onblur="updateInline({{req['id']}}, 'comment', this.value)" oninput="this.style.height = '';this.style.height = this.scrollHeight + 'px'">{{req['comment'] or ''}}</textarea>
-    </td>
-</tr>
-{% endfor %}
-</tbody>
-</table>
+        </tbody>
+    </table>
 </div>
+
 <script>
     function populateFilters() {
         const rows = document.querySelectorAll('.request-row');
@@ -280,6 +313,7 @@ textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
             if (sortedValues.includes(currentVal)) select.value = currentVal;
         }
     }
+
     function applyFilters() {
         const rows = document.querySelectorAll('.request-row');
         const selects = document.querySelectorAll('.col-filter');
@@ -303,6 +337,7 @@ textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
             row.style.display = show ? '' : 'none';
         });
     }
+
     function updateInline(id, field, value) {
         fetch('/update_inline/' + id, {
             method: 'POST',
@@ -325,6 +360,7 @@ textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
             }
         });
     }
+
     function handleStatusChange(id, selectElement) {
         const newStatus = selectElement.value;
         const row = document.getElementById('row-' + id);
@@ -339,6 +375,7 @@ textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
             updateInline(id, 'status', newStatus);
         }
     }
+
     function refreshTable() {
         const active = document.activeElement;
         if (active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA')) {
@@ -360,6 +397,8 @@ textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
                 if (req.executor && !executorsList.includes(req.executor)) {
                     execOptions += `<option value="${req.executor}" selected>${req.executor}</option>`;
                 }
+                
+                // ДОБАВЛЕН СТАТУС "НЕ ВЫПОЛНЕНА" В JS ШАБЛОН
                 html += `<tr id="row-${req.id}" class="request-row ${rowClass}">
                     <td>${req.id}</td><td>${req.area || ''}</td><td>${req.created_at}</td>
                     <td>${req.project_no || ''}</td><td>${req.horizon || ''}</td><td>${req.work_type || ''}</td>
@@ -394,7 +433,8 @@ textarea.comment-input { resize: vertical; min-height: 26px; overflow: hidden; }
     populateFilters();
     setInterval(refreshTable, 2000);
 </script>
-</body></html>
+</body>
+</html>
 """
 
 @app.route('/logo.png')
